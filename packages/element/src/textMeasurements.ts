@@ -13,6 +13,7 @@ export const measureText = (
   text: string,
   font: FontString,
   lineHeight: ExcalidrawTextElement["lineHeight"],
+  letterSpacing: ExcalidrawTextElement["letterSpacing"] = 0,
 ) => {
   const _text = text
     .split("\n")
@@ -20,9 +21,9 @@ export const measureText = (
     // lines would be stripped from computation
     .map((x) => x || " ")
     .join("\n");
-  const fontSize = parseFloat(font);
+  const fontSize = getFontSizeFromFontString(font);
   const height = getTextHeight(_text, fontSize, lineHeight);
-  const width = getTextWidth(_text, font);
+  const width = getTextWidth(_text, font, letterSpacing);
   return { width, height };
 };
 
@@ -32,22 +33,29 @@ const DUMMY_TEXT = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".toLocaleUpperCase();
 export const getApproxMinLineWidth = (
   font: FontString,
   lineHeight: ExcalidrawTextElement["lineHeight"],
+  letterSpacing: ExcalidrawTextElement["letterSpacing"] = 0,
 ) => {
+  const letterSpacingPx = getLetterSpacingPx(font, letterSpacing);
   const maxCharWidth = getMaxCharWidth(font);
   if (maxCharWidth === 0) {
     return (
-      measureText(DUMMY_TEXT.split("").join("\n"), font, lineHeight).width +
+      measureText(DUMMY_TEXT.split("").join("\n"), font, lineHeight, letterSpacing)
+        .width +
       BOUND_TEXT_PADDING * 2
     );
   }
-  return maxCharWidth + BOUND_TEXT_PADDING * 2;
+  return maxCharWidth + letterSpacingPx + BOUND_TEXT_PADDING * 2;
 };
 
 export const getMinTextElementWidth = (
   font: FontString,
   lineHeight: ExcalidrawTextElement["lineHeight"],
+  letterSpacing: ExcalidrawTextElement["letterSpacing"] = 0,
 ) => {
-  return measureText("", font, lineHeight).width + BOUND_TEXT_PADDING * 2;
+  return (
+    measureText("", font, lineHeight, letterSpacing).width +
+    BOUND_TEXT_PADDING * 2
+  );
 };
 
 export const isMeasureTextSupported = () => {
@@ -71,6 +79,25 @@ export const normalizeText = (text: string) => {
 
 const splitIntoLines = (text: string) => {
   return normalizeText(text).split("\n");
+};
+
+const getFontSizeFromFontString = (font: FontString) => {
+  const match = font.match(/(\d+(?:\.\d+)?)px/);
+  return match ? parseFloat(match[1]) : DEFAULT_FONT_SIZE;
+};
+
+const getLetterSpacingPx = (
+  font: FontString,
+  letterSpacing: ExcalidrawTextElement["letterSpacing"],
+) => {
+  if (!letterSpacing) {
+    return 0;
+  }
+  return getFontSizeFromFontString(font) * letterSpacing;
+};
+
+const getGlyphCount = (text: string) => {
+  return Array.from(text).length;
 };
 
 /**
@@ -149,19 +176,33 @@ class CanvasTextMetricsProvider implements TextMetricsProvider {
   }
 }
 
-export const getLineWidth = (text: string, font: FontString) => {
+export const getLineWidth = (
+  text: string,
+  font: FontString,
+  letterSpacing: ExcalidrawTextElement["letterSpacing"] = 0,
+) => {
   if (!textMetricsProvider) {
     textMetricsProvider = new CanvasTextMetricsProvider();
   }
 
-  return textMetricsProvider.getLineWidth(text, font);
+  const baseWidth = textMetricsProvider.getLineWidth(text, font);
+  if (!letterSpacing || getGlyphCount(text) < 2) {
+    return baseWidth;
+  }
+
+  const spacing = getLetterSpacingPx(font, letterSpacing);
+  return baseWidth + spacing * (getGlyphCount(text) - 1);
 };
 
-export const getTextWidth = (text: string, font: FontString) => {
+export const getTextWidth = (
+  text: string,
+  font: FontString,
+  letterSpacing: ExcalidrawTextElement["letterSpacing"] = 0,
+) => {
   const lines = splitIntoLines(text);
   let width = 0;
   lines.forEach((line) => {
-    width = Math.max(width, getLineWidth(line, font));
+    width = Math.max(width, getLineWidth(line, font, letterSpacing));
   });
 
   return width;

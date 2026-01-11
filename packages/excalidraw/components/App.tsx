@@ -3844,6 +3844,9 @@ class App extends React.Component<AppProps, AppState> {
       text,
       fontSize: this.state.currentItemFontSize,
       fontFamily: this.state.currentItemFontFamily,
+      fontStyle: this.state.currentItemFontStyle,
+      fontWeight: this.state.currentItemFontWeight,
+      letterSpacing: this.state.currentItemLetterSpacing,
       textAlign: DEFAULT_TEXT_ALIGN,
       verticalAlign: DEFAULT_VERTICAL_ALIGN,
       locked: false,
@@ -3851,6 +3854,8 @@ class App extends React.Component<AppProps, AppState> {
     const fontString = getFontString({
       fontSize: textElementProps.fontSize,
       fontFamily: textElementProps.fontFamily,
+      fontStyle: textElementProps.fontStyle,
+      fontWeight: textElementProps.fontWeight,
     });
     const lineHeight = getLineHeight(textElementProps.fontFamily);
     const [x1, , x2] = getVisibleSceneBounds(this.state);
@@ -3869,15 +3874,25 @@ class App extends React.Component<AppProps, AppState> {
             y: currentY,
           });
 
-          let metrics = measureText(originalText, fontString, lineHeight);
+          let metrics = measureText(
+            originalText,
+            fontString,
+            lineHeight,
+            textElementProps.letterSpacing,
+          );
           const isTextUnwrapped = metrics.width > maxTextWidth;
 
           const text = isTextUnwrapped
-            ? wrapText(originalText, fontString, maxTextWidth)
+            ? wrapText(
+                originalText,
+                fontString,
+                maxTextWidth,
+                textElementProps.letterSpacing,
+              )
             : originalText;
 
           metrics = isTextUnwrapped
-            ? measureText(text, fontString, lineHeight)
+            ? measureText(text, fontString, lineHeight, textElementProps.letterSpacing)
             : metrics;
 
           const startX = x - metrics.width / 2;
@@ -5768,6 +5783,13 @@ class App extends React.Component<AppProps, AppState> {
 
     const fontFamily =
       existingTextElement?.fontFamily || this.state.currentItemFontFamily;
+    const fontStyle =
+      existingTextElement?.fontStyle || this.state.currentItemFontStyle;
+    const fontWeight =
+      existingTextElement?.fontWeight || this.state.currentItemFontWeight;
+    const letterSpacing =
+      existingTextElement?.letterSpacing ??
+      this.state.currentItemLetterSpacing;
 
     const lineHeight =
       existingTextElement?.lineHeight || getLineHeight(fontFamily);
@@ -5782,10 +5804,13 @@ class App extends React.Component<AppProps, AppState> {
       const fontString = {
         fontSize,
         fontFamily,
+        fontStyle,
+        fontWeight,
       };
       const minWidth = getApproxMinLineWidth(
         getFontString(fontString),
         lineHeight,
+        letterSpacing,
       );
       const minHeight = getApproxMinLineHeight(fontSize, lineHeight);
       const newHeight = Math.max(container.height, minHeight);
@@ -5826,6 +5851,9 @@ class App extends React.Component<AppProps, AppState> {
         text: "",
         fontSize,
         fontFamily,
+        fontStyle,
+        fontWeight,
+        letterSpacing,
         textAlign: parentCenterPosition
           ? "center"
           : this.state.currentItemTextAlign,
@@ -10097,8 +10125,11 @@ class App extends React.Component<AppProps, AppState> {
           getFontString({
             fontSize: newElement.fontSize,
             fontFamily: newElement.fontFamily,
+            fontStyle: newElement.fontStyle,
+            fontWeight: newElement.fontWeight,
           }),
           newElement.lineHeight,
+          newElement.letterSpacing,
         );
 
         if (newElement.width < minWidth) {

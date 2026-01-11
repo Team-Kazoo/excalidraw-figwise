@@ -10,6 +10,8 @@ import {
   ARROW_TYPE,
   DEFAULT_FONT_FAMILY,
   DEFAULT_FONT_SIZE,
+  DEFAULT_FONT_WEIGHT,
+  DEFAULT_LETTER_SPACING,
   FONT_FAMILY,
   ROUNDNESS,
   STROKE_WIDTH,
@@ -72,6 +74,7 @@ import type {
   ExcalidrawLinearElement,
   ExcalidrawTextElement,
   FontFamilyValues,
+  FontStyle,
   TextAlign,
   VerticalAlign,
 } from "@excalidraw/element/types";
@@ -825,6 +828,308 @@ export const actionChangeFontSize = register<ExcalidrawTextElement["fontSize"]>(
     },
   },
 );
+
+export const actionChangeFontStyle = register<FontStyle>({
+  name: "changeFontStyle",
+  label: "labels.fontStyle",
+  trackEvent: false,
+  perform: (elements, appState, value, app) => {
+    invariant(value, "actionChangeFontStyle: value must be defined");
+
+    const updatedElements = changeProperty(
+      elements,
+      appState,
+      (oldElement) => {
+        if (isTextElement(oldElement)) {
+          const newElement: ExcalidrawTextElement = newElementWith(oldElement, {
+            fontStyle: value,
+          });
+          redrawTextBoundingBox(
+            newElement,
+            app.scene.getContainerElement(oldElement),
+            app.scene,
+          );
+          return newElement;
+        }
+        return oldElement;
+      },
+      true,
+    );
+
+    getSelectedElements(elements, appState, {
+      includeBoundTextElement: true,
+    }).forEach((element) => {
+      if (isTextElement(element)) {
+        updateBoundElements(element, app.scene);
+      }
+    });
+
+    return {
+      elements: updatedElements,
+      appState: {
+        ...appState,
+        currentItemFontStyle: value,
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    };
+  },
+  PanelComponent: ({ elements, appState, updateData, app, data }) => {
+    const { isCompact } = getStylesPanelInfo(app);
+    const elementsMap = app.scene.getNonDeletedElementsMap();
+    const fontStyle = getFormValue(
+      elements,
+      app,
+      (element) => {
+        if (isTextElement(element)) {
+          return element.fontStyle;
+        }
+        const boundTextElement = getBoundTextElement(element, elementsMap);
+        if (boundTextElement) {
+          return boundTextElement.fontStyle;
+        }
+        return null;
+      },
+      (element) =>
+        isTextElement(element) ||
+        getBoundTextElement(element, elementsMap) !== null,
+      (hasSelection) =>
+        hasSelection ? null : appState.currentItemFontStyle,
+    );
+
+    return (
+      <fieldset>
+        <legend>{t("labels.fontStyle")}</legend>
+        <div className="buttonList">
+          <RadioSelection
+            group="font-style"
+            options={[
+              {
+                value: "normal",
+                text: t("labels.normal"),
+                icon: <span style={{ fontWeight: 600 }}>N</span>,
+                testId: "font-style-normal",
+              },
+              {
+                value: "italic",
+                text: t("labels.italic"),
+                icon: (
+                  <span style={{ fontStyle: "italic", fontWeight: 600 }}>I</span>
+                ),
+                testId: "font-style-italic",
+              },
+            ]}
+            value={fontStyle}
+            onChange={(value) => {
+              withCaretPositionPreservation(
+                () => updateData(value),
+                isCompact,
+                !!appState.editingTextElement,
+                data?.onPreventClose,
+              );
+            }}
+          />
+        </div>
+      </fieldset>
+    );
+  },
+});
+
+export const actionChangeFontWeight = register<
+  ExcalidrawTextElement["fontWeight"]
+>({
+  name: "changeFontWeight",
+  label: "labels.fontWeight",
+  trackEvent: false,
+  perform: (elements, appState, value, app) => {
+    invariant(value !== undefined, "actionChangeFontWeight: value must exist");
+
+    const updatedElements = changeProperty(
+      elements,
+      appState,
+      (oldElement) => {
+        if (isTextElement(oldElement)) {
+          const newElement: ExcalidrawTextElement = newElementWith(oldElement, {
+            fontWeight: value,
+          });
+          redrawTextBoundingBox(
+            newElement,
+            app.scene.getContainerElement(oldElement),
+            app.scene,
+          );
+          return newElement;
+        }
+        return oldElement;
+      },
+      true,
+    );
+
+    getSelectedElements(elements, appState, {
+      includeBoundTextElement: true,
+    }).forEach((element) => {
+      if (isTextElement(element)) {
+        updateBoundElements(element, app.scene);
+      }
+    });
+
+    return {
+      elements: updatedElements,
+      appState: {
+        ...appState,
+        currentItemFontWeight: value,
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    };
+  },
+  PanelComponent: ({ elements, appState, updateData, app, data }) => {
+    const { isCompact } = getStylesPanelInfo(app);
+    const elementsMap = app.scene.getNonDeletedElementsMap();
+    const fontWeight = getFormValue(
+      elements,
+      app,
+      (element) => {
+        if (isTextElement(element)) {
+          return element.fontWeight;
+        }
+        const boundTextElement = getBoundTextElement(element, elementsMap);
+        if (boundTextElement) {
+          return boundTextElement.fontWeight;
+        }
+        return null;
+      },
+      (element) =>
+        isTextElement(element) ||
+        getBoundTextElement(element, elementsMap) !== null,
+      (hasSelection) =>
+        hasSelection ? null : appState.currentItemFontWeight,
+    );
+
+    return (
+      <fieldset>
+        <label className="control-label">
+          {t("labels.fontWeight")}
+          <input
+            type="number"
+            step="1"
+            value={fontWeight ?? ""}
+            onChange={(event) => {
+              const nextValue = Number(event.target.value);
+              if (!Number.isFinite(nextValue)) {
+                return;
+              }
+              withCaretPositionPreservation(
+                () => updateData(nextValue),
+                isCompact,
+                !!appState.editingTextElement,
+                data?.onPreventClose,
+              );
+            }}
+            placeholder={`${DEFAULT_FONT_WEIGHT}`}
+          />
+        </label>
+      </fieldset>
+    );
+  },
+});
+
+export const actionChangeLetterSpacing = register<
+  ExcalidrawTextElement["letterSpacing"]
+>({
+  name: "changeLetterSpacing",
+  label: "labels.letterSpacing",
+  trackEvent: false,
+  perform: (elements, appState, value, app) => {
+    invariant(
+      value !== undefined,
+      "actionChangeLetterSpacing: value must exist",
+    );
+
+    const updatedElements = changeProperty(
+      elements,
+      appState,
+      (oldElement) => {
+        if (isTextElement(oldElement)) {
+          const newElement: ExcalidrawTextElement = newElementWith(oldElement, {
+            letterSpacing: value,
+          });
+          redrawTextBoundingBox(
+            newElement,
+            app.scene.getContainerElement(oldElement),
+            app.scene,
+          );
+          return newElement;
+        }
+        return oldElement;
+      },
+      true,
+    );
+
+    getSelectedElements(elements, appState, {
+      includeBoundTextElement: true,
+    }).forEach((element) => {
+      if (isTextElement(element)) {
+        updateBoundElements(element, app.scene);
+      }
+    });
+
+    return {
+      elements: updatedElements,
+      appState: {
+        ...appState,
+        currentItemLetterSpacing: value,
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    };
+  },
+  PanelComponent: ({ elements, appState, updateData, app, data }) => {
+    const { isCompact } = getStylesPanelInfo(app);
+    const elementsMap = app.scene.getNonDeletedElementsMap();
+    const letterSpacing = getFormValue(
+      elements,
+      app,
+      (element) => {
+        if (isTextElement(element)) {
+          return element.letterSpacing;
+        }
+        const boundTextElement = getBoundTextElement(element, elementsMap);
+        if (boundTextElement) {
+          return boundTextElement.letterSpacing;
+        }
+        return null;
+      },
+      (element) =>
+        isTextElement(element) ||
+        getBoundTextElement(element, elementsMap) !== null,
+      (hasSelection) =>
+        hasSelection ? null : appState.currentItemLetterSpacing,
+    );
+
+    return (
+      <fieldset>
+        <label className="control-label">
+          {t("labels.letterSpacing")}
+          <input
+            type="number"
+            step="0.01"
+            value={letterSpacing ?? ""}
+            onChange={(event) => {
+              const nextValue = Number(event.target.value);
+              if (!Number.isFinite(nextValue)) {
+                return;
+              }
+              withCaretPositionPreservation(
+                () => updateData(nextValue),
+                isCompact,
+                !!appState.editingTextElement,
+                data?.onPreventClose,
+              );
+            }}
+            placeholder={`${DEFAULT_LETTER_SPACING}`}
+          />
+        </label>
+      </fieldset>
+    );
+  },
+});
 
 export const actionDecreaseFontSize = register({
   name: "decreaseFontSize",

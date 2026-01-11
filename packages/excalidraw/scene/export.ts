@@ -71,6 +71,8 @@ const truncateText = (element: ExcalidrawTextElement, maxWidth: number) => {
   ctx.font = getFontString({
     fontFamily: element.fontFamily,
     fontSize: element.fontSize,
+    fontStyle: element.fontStyle,
+    fontWeight: element.fontWeight,
   });
 
   let text = element.text;

@@ -355,8 +355,11 @@ export const resizeSingleTextElement = (
       getFontString({
         fontSize: element.fontSize,
         fontFamily: element.fontFamily,
+        fontStyle: element.fontStyle,
+        fontWeight: element.fontWeight,
       }),
       element.lineHeight,
+      element.letterSpacing,
     );
 
     const newWidth = Math.max(minWidth, nextWidth);
@@ -365,11 +368,13 @@ export const resizeSingleTextElement = (
       element.originalText,
       getFontString(element),
       Math.abs(newWidth),
+      element.letterSpacing,
     );
     const metrics = measureText(
       text,
       getFontString(element),
       element.lineHeight,
+      element.letterSpacing,
     );
 
     const newHeight = metrics.height;
@@ -784,6 +789,7 @@ export const resizeSingleElement = (
       const minWidth = getApproxMinLineWidth(
         getFontString(boundTextElement),
         boundTextElement.lineHeight,
+        boundTextElement.letterSpacing,
       );
       const minHeight = getApproxMinLineHeight(
         boundTextElement.fontSize,

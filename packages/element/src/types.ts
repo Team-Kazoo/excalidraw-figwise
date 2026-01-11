@@ -21,6 +21,7 @@ export type FontFamilyKeys = keyof typeof FONT_FAMILY;
 export type FontFamilyValues = typeof FONT_FAMILY[FontFamilyKeys];
 export type Theme = typeof THEME[keyof typeof THEME];
 export type FontString = string & { _brand: "fontString" };
+export type FontStyle = "normal" | "italic";
 export type GroupId = string;
 export type PointerType = "mouse" | "pen" | "touch";
 export type StrokeRoundness = "round" | "sharp";
@@ -237,6 +238,9 @@ export type ExcalidrawTextElement = _ExcalidrawElementBase &
     type: "text";
     fontSize: number;
     fontFamily: FontFamilyValues;
+    fontStyle: FontStyle;
+    fontWeight: number;
+    letterSpacing: number;
     text: string;
     textAlign: TextAlign;
     verticalAlign: VerticalAlign;

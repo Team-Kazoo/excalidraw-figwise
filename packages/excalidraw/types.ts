@@ -22,6 +22,7 @@ import type {
   Arrowhead,
   ChartType,
   FontFamilyValues,
+  FontStyle,
   FileId,
   Theme,
   StrokeRoundness,
@@ -342,6 +343,9 @@ export interface AppState {
   currentItemOpacity: number;
   currentItemFontFamily: FontFamilyValues;
   currentItemFontSize: number;
+  currentItemFontStyle: FontStyle;
+  currentItemFontWeight: number;
+  currentItemLetterSpacing: number;
   currentItemTextAlign: TextAlign;
   currentItemStartArrowhead: Arrowhead | null;
   currentItemEndArrowhead: Arrowhead | null;

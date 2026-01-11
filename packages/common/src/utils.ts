@@ -1,6 +1,10 @@
 import { average } from "@excalidraw/math";
 
-import type { FontFamilyValues, FontString } from "@excalidraw/element/types";
+import type {
+  FontFamilyValues,
+  FontString,
+  FontStyle,
+} from "@excalidraw/element/types";
 
 import type {
   ActiveTool,
@@ -12,6 +16,8 @@ import type {
 
 import {
   DEFAULT_VERSION,
+  DEFAULT_FONT_STYLE,
+  DEFAULT_FONT_WEIGHT,
   ENV,
   FONT_FAMILY,
   getFontFamilyFallbacks,
@@ -107,11 +113,19 @@ export const getFontFamilyString = ({
 export const getFontString = ({
   fontSize,
   fontFamily,
+  fontStyle,
+  fontWeight,
 }: {
   fontSize: number;
   fontFamily: FontFamilyValues;
+  fontStyle?: FontStyle;
+  fontWeight?: number;
 }) => {
-  return `${fontSize}px ${getFontFamilyString({ fontFamily })}` as FontString;
+  const nextFontStyle = fontStyle ?? DEFAULT_FONT_STYLE;
+  const nextFontWeight = fontWeight ?? DEFAULT_FONT_WEIGHT;
+  return `${nextFontStyle} ${nextFontWeight} ${fontSize}px ${getFontFamilyString({
+    fontFamily,
+  })}` as FontString;
 };
 
 /** executes callback in the frame that's after the current one */

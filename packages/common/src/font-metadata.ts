@@ -12,7 +12,7 @@ export interface FontMetadata {
   /** for head & hhea metrics read the woff2 with https://fontdrop.info/ */
   metrics: {
     /** head.unitsPerEm metric */
-    unitsPerEm: 1000 | 1024 | 2048;
+    unitsPerEm: 1000 | 1024 | 2000 | 2048;
     /** hhea.ascender metric */
     ascender: number;
     /** hhea.descender metric */
@@ -110,6 +110,22 @@ export const FONT_METADATA: Record<number, FontMetadata> = {
       lineHeight: 1.25,
     },
     private: true,
+  },
+  [FONT_FAMILY.Overpass]: {
+    metrics: {
+      unitsPerEm: 2000,
+      ascender: 1766,
+      descender: -766,
+      lineHeight: 1.25,
+    },
+  },
+  [FONT_FAMILY["Roboto Condensed"]]: {
+    metrics: {
+      unitsPerEm: 2048,
+      ascender: 1900,
+      descender: -500,
+      lineHeight: 1.2,
+    },
   },
   [FONT_FAMILY_FALLBACKS.Xiaolai]: {
     metrics: {

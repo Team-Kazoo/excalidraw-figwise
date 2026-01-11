@@ -37,6 +37,7 @@ export const actionTextAutoResize = register({
             element.originalText,
             getFontString(element),
             element.lineHeight,
+            element.letterSpacing,
           );
 
           return newElementWith(element, {

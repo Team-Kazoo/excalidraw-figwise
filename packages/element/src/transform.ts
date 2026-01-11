@@ -3,6 +3,9 @@ import { pointFrom, type LocalPoint } from "@excalidraw/math";
 import {
   DEFAULT_FONT_FAMILY,
   DEFAULT_FONT_SIZE,
+  DEFAULT_FONT_STYLE,
+  DEFAULT_FONT_WEIGHT,
+  DEFAULT_LETTER_SPACING,
   TEXT_ALIGN,
   VERTICAL_ALIGN,
   getSizeFromPoints,
@@ -579,13 +582,18 @@ export const convertToExcalidrawElements = (
       case "text": {
         const fontFamily = element?.fontFamily || DEFAULT_FONT_FAMILY;
         const fontSize = element?.fontSize || DEFAULT_FONT_SIZE;
+        const fontStyle = element?.fontStyle || DEFAULT_FONT_STYLE;
+        const fontWeight = element?.fontWeight || DEFAULT_FONT_WEIGHT;
+        const letterSpacing =
+          element?.letterSpacing ?? DEFAULT_LETTER_SPACING;
         const lineHeight = element?.lineHeight || getLineHeight(fontFamily);
         const text = element.text ?? "";
         const normalizedText = normalizeText(text);
         const metrics = measureText(
           normalizedText,
-          getFontString({ fontFamily, fontSize }),
+          getFontString({ fontFamily, fontSize, fontStyle, fontWeight }),
           lineHeight,
+          letterSpacing,
         );
 
         excalidrawElement = newTextElement({
@@ -593,6 +601,9 @@ export const convertToExcalidrawElements = (
           height: metrics.height,
           fontFamily,
           fontSize,
+          fontStyle,
+          fontWeight,
+          letterSpacing,
           ...element,
         });
         break;

@@ -45,8 +45,18 @@ export class ExcalidrawFontFace {
     );
 
     return this.getContent(codepoints).then(
-      (content) =>
-        `@font-face { font-family: ${this.fontFace.family}; src: url(${content}); }`,
+      (content) => {
+        const { style, weight, unicodeRange } = this.fontFace;
+        const styleDecl =
+          style && style !== "normal" ? ` font-style: ${style};` : "";
+        const weightDecl =
+          weight && weight !== "400" ? ` font-weight: ${weight};` : "";
+        const unicodeDecl =
+          unicodeRange && unicodeRange !== "U+0-10FFFF"
+            ? ` unicode-range: ${unicodeRange};`
+            : "";
+        return `@font-face { font-family: ${this.fontFace.family}; src: url(${content});${styleDecl}${weightDecl}${unicodeDecl} }`;
+      },
     );
   }
 

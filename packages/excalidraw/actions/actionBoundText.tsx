@@ -70,6 +70,7 @@ export const actionUnbindText = register({
           boundTextElement.originalText,
           getFontString(boundTextElement),
           boundTextElement.lineHeight,
+          boundTextElement.letterSpacing,
         );
         const originalContainerHeight = getOriginalContainerHeightFromCache(
           element.id,

@@ -192,6 +192,11 @@ export class API {
     text?: T extends "text" ? ExcalidrawTextElement["text"] : never;
     fontSize?: T extends "text" ? ExcalidrawTextElement["fontSize"] : never;
     fontFamily?: T extends "text" ? ExcalidrawTextElement["fontFamily"] : never;
+    fontStyle?: T extends "text" ? ExcalidrawTextElement["fontStyle"] : never;
+    fontWeight?: T extends "text" ? ExcalidrawTextElement["fontWeight"] : never;
+    letterSpacing?: T extends "text"
+      ? ExcalidrawTextElement["letterSpacing"]
+      : never;
     textAlign?: T extends "text" ? ExcalidrawTextElement["textAlign"] : never;
     verticalAlign?: T extends "text"
       ? ExcalidrawTextElement["verticalAlign"]
@@ -301,11 +306,18 @@ export class API {
       case "text":
         const fontSize = rest.fontSize ?? appState.currentItemFontSize;
         const fontFamily = rest.fontFamily ?? appState.currentItemFontFamily;
+        const fontStyle = rest.fontStyle ?? appState.currentItemFontStyle;
+        const fontWeight = rest.fontWeight ?? appState.currentItemFontWeight;
+        const letterSpacing =
+          rest.letterSpacing ?? appState.currentItemLetterSpacing;
         element = newTextElement({
           ...base,
           text: rest.text || "test",
           fontSize,
           fontFamily,
+          fontStyle,
+          fontWeight,
+          letterSpacing,
           textAlign: rest.textAlign ?? appState.currentItemTextAlign,
           verticalAlign: rest.verticalAlign ?? DEFAULT_VERTICAL_ALIGN,
           containerId: rest.containerId ?? undefined,

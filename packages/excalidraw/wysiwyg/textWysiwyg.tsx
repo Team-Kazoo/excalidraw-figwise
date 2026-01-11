@@ -129,6 +129,23 @@ export const textWysiwyg = ({
     if (`${updatedTextElement.fontSize}px` !== editable.style.fontSize) {
       return true;
     }
+    if (
+      updatedTextElement.fontStyle &&
+      updatedTextElement.fontStyle !== editable.style.fontStyle
+    ) {
+      return true;
+    }
+    if (
+      updatedTextElement.fontWeight &&
+      `${updatedTextElement.fontWeight}` !== editable.style.fontWeight
+    ) {
+      return true;
+    }
+    if (
+      `${updatedTextElement.letterSpacing}em` !== editable.style.letterSpacing
+    ) {
+      return true;
+    }
     return false;
   };
 
@@ -252,6 +269,9 @@ export const textWysiwyg = ({
         font,
         // must be defined *after* font ¯\_(ツ)_/¯
         lineHeight: updatedTextElement.lineHeight,
+        fontStyle: updatedTextElement.fontStyle,
+        fontWeight: `${updatedTextElement.fontWeight}`,
+        letterSpacing: `${updatedTextElement.letterSpacing}em`,
         width: `${width}px`,
         height: `${height}px`,
         left: `${viewportX}px`,
@@ -278,6 +298,8 @@ export const textWysiwyg = ({
       // hence updating font family explicitly for test environment
       if (isTestEnv()) {
         editable.style.fontFamily = getFontFamilyString(updatedTextElement);
+        editable.style.fontStyle = updatedTextElement.fontStyle;
+        editable.style.fontWeight = `${updatedTextElement.fontWeight}`;
       }
 
       app.scene.mutateElement(updatedTextElement, { x: coordX, y: coordY });
@@ -343,6 +365,8 @@ export const textWysiwyg = ({
       const font = getFontString({
         fontSize: app.state.currentItemFontSize,
         fontFamily: app.state.currentItemFontFamily,
+        fontStyle: app.state.currentItemFontStyle,
+        fontWeight: app.state.currentItemFontWeight,
       });
       if (container) {
         const boundTextElement = getBoundTextElement(
@@ -353,8 +377,13 @@ export const textWysiwyg = ({
           `${editable.value}${text}`,
           font,
           getBoundTextMaxWidth(container, boundTextElement),
+          updatedTextElement.letterSpacing,
         );
-        const width = getTextWidth(wrappedText, font);
+        const width = getTextWidth(
+          wrappedText,
+          font,
+          updatedTextElement.letterSpacing,
+        );
         editable.style.width = `${width}px`;
       }
     };

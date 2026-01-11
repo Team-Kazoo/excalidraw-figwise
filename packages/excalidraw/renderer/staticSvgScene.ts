@@ -666,6 +666,12 @@ const renderElementToSvg = (
           text.setAttribute("y", `${i * lineHeightPx + verticalOffset}`);
           text.setAttribute("font-family", getFontFamilyString(element));
           text.setAttribute("font-size", `${element.fontSize}px`);
+          text.setAttribute("font-style", element.fontStyle);
+          text.setAttribute("font-weight", `${element.fontWeight}`);
+          text.setAttribute(
+            "letter-spacing",
+            `${element.letterSpacing}em`,
+          );
           text.setAttribute(
             "fill",
             renderConfig.theme === THEME.DARK

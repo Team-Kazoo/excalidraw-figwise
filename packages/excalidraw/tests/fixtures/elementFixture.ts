@@ -1,4 +1,9 @@
-import { DEFAULT_FONT_FAMILY } from "@excalidraw/common";
+import {
+  DEFAULT_FONT_FAMILY,
+  DEFAULT_FONT_STYLE,
+  DEFAULT_FONT_WEIGHT,
+  DEFAULT_LETTER_SPACING,
+} from "@excalidraw/common";
 
 import type { Radians } from "@excalidraw/math";
 
@@ -59,6 +64,9 @@ export const textFixture: ExcalidrawElement = {
   type: "text",
   fontSize: 20,
   fontFamily: DEFAULT_FONT_FAMILY,
+  fontStyle: DEFAULT_FONT_STYLE,
+  fontWeight: DEFAULT_FONT_WEIGHT,
+  letterSpacing: DEFAULT_LETTER_SPACING,
   strokeColor: "#1e1e1e",
   text: "original text",
   originalText: "original text",

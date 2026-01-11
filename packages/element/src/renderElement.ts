@@ -50,7 +50,7 @@ import {
   getBoundTextMaxHeight,
   getBoundTextMaxWidth,
 } from "./textElement";
-import { getLineHeightInPx } from "./textMeasurements";
+import { getLineHeightInPx, getLineWidth } from "./textMeasurements";
 import {
   isTextElement,
   isLinearElement,
@@ -485,7 +485,8 @@ const drawElementOnCanvas = (
         }
         context.canvas.setAttribute("dir", rtl ? "rtl" : "ltr");
         context.save();
-        context.font = getFontString(element);
+        const fontString = getFontString(element);
+        context.font = fontString;
         context.fillStyle =
           renderConfig.theme === THEME.DARK
             ? applyDarkModeFilter(element.strokeColor)
@@ -512,13 +513,45 @@ const drawElementOnCanvas = (
           element.fontSize,
           lineHeightPx,
         );
+        const letterSpacingPx = element.letterSpacing * element.fontSize;
 
         for (let index = 0; index < lines.length; index++) {
-          context.fillText(
-            lines[index],
-            horizontalOffset,
-            index * lineHeightPx + verticalOffset,
-          );
+          const y = index * lineHeightPx + verticalOffset;
+          const line = lines[index];
+
+          if (!letterSpacingPx) {
+            context.fillText(line, horizontalOffset, y);
+            continue;
+          }
+
+          const lineWidth = getLineWidth(line, fontString, element.letterSpacing);
+          let startX =
+            element.textAlign === "center"
+              ? horizontalOffset - lineWidth / 2
+              : element.textAlign === "right"
+              ? horizontalOffset - lineWidth
+              : horizontalOffset;
+
+          context.textAlign = "left";
+          let x = rtl ? startX + lineWidth : startX;
+          const chars = Array.from(line);
+          for (let charIndex = 0; charIndex < chars.length; charIndex++) {
+            const char = chars[charIndex];
+            const charWidth = context.measureText(char).width;
+            if (rtl) {
+              x -= charWidth;
+              context.fillText(char, x, y);
+              if (charIndex < chars.length - 1) {
+                x -= letterSpacingPx;
+              }
+            } else {
+              context.fillText(char, x, y);
+              x += charWidth;
+              if (charIndex < chars.length - 1) {
+                x += letterSpacingPx;
+              }
+            }
+          }
         }
         context.restore();
         if (shouldTemporarilyAttach) {

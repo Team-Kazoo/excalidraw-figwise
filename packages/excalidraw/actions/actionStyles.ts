@@ -1,6 +1,9 @@
 import {
   DEFAULT_FONT_SIZE,
   DEFAULT_FONT_FAMILY,
+  DEFAULT_FONT_STYLE,
+  DEFAULT_FONT_WEIGHT,
+  DEFAULT_LETTER_SPACING,
   DEFAULT_TEXT_ALIGN,
   CODES,
   KEYS,
@@ -121,9 +124,21 @@ export const actionPasteStyles = register({
             const fontFamily =
               (elementStylesToCopyFrom as ExcalidrawTextElement).fontFamily ||
               DEFAULT_FONT_FAMILY;
+            const fontStyle =
+              (elementStylesToCopyFrom as ExcalidrawTextElement).fontStyle ||
+              DEFAULT_FONT_STYLE;
+            const fontWeight =
+              (elementStylesToCopyFrom as ExcalidrawTextElement).fontWeight ||
+              DEFAULT_FONT_WEIGHT;
+            const letterSpacing =
+              (elementStylesToCopyFrom as ExcalidrawTextElement)
+                .letterSpacing || DEFAULT_LETTER_SPACING;
             newElement = newElementWith(newElement, {
               fontSize,
               fontFamily,
+              fontStyle,
+              fontWeight,
+              letterSpacing,
               textAlign:
                 (elementStylesToCopyFrom as ExcalidrawTextElement).textAlign ||
                 DEFAULT_TEXT_ALIGN,

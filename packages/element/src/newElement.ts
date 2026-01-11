@@ -2,6 +2,9 @@ import {
   DEFAULT_ELEMENT_PROPS,
   DEFAULT_FONT_FAMILY,
   DEFAULT_FONT_SIZE,
+  DEFAULT_FONT_STYLE,
+  DEFAULT_FONT_WEIGHT,
+  DEFAULT_LETTER_SPACING,
   DEFAULT_TEXT_ALIGN,
   DEFAULT_VERTICAL_ALIGN,
   VERTICAL_ALIGN,
@@ -242,6 +245,9 @@ export const newTextElement = (
     originalText?: string;
     fontSize?: number;
     fontFamily?: FontFamilyValues;
+    fontStyle?: ExcalidrawTextElement["fontStyle"];
+    fontWeight?: ExcalidrawTextElement["fontWeight"];
+    letterSpacing?: ExcalidrawTextElement["letterSpacing"];
     textAlign?: TextAlign;
     verticalAlign?: VerticalAlign;
     containerId?: ExcalidrawTextContainer["id"] | null;
@@ -251,12 +257,16 @@ export const newTextElement = (
 ): NonDeleted<ExcalidrawTextElement> => {
   const fontFamily = opts.fontFamily || DEFAULT_FONT_FAMILY;
   const fontSize = opts.fontSize || DEFAULT_FONT_SIZE;
+  const fontStyle = opts.fontStyle || DEFAULT_FONT_STYLE;
+  const fontWeight = opts.fontWeight || DEFAULT_FONT_WEIGHT;
+  const letterSpacing = opts.letterSpacing ?? DEFAULT_LETTER_SPACING;
   const lineHeight = opts.lineHeight || getLineHeight(fontFamily);
   const text = normalizeText(opts.text);
   const metrics = measureText(
     text,
-    getFontString({ fontFamily, fontSize }),
+    getFontString({ fontFamily, fontSize, fontStyle, fontWeight }),
     lineHeight,
+    letterSpacing,
   );
   const textAlign = opts.textAlign || DEFAULT_TEXT_ALIGN;
   const verticalAlign = opts.verticalAlign || DEFAULT_VERTICAL_ALIGN;
@@ -270,6 +280,9 @@ export const newTextElement = (
     text,
     fontSize,
     fontFamily,
+    fontStyle,
+    fontWeight,
+    letterSpacing,
     textAlign,
     verticalAlign,
     x: opts.x - offsets.x,
@@ -304,6 +317,7 @@ const getAdjustedDimensions = (
     nextText,
     getFontString(element),
     element.lineHeight,
+    element.letterSpacing,
   );
 
   // wrapped text
@@ -324,6 +338,7 @@ const getAdjustedDimensions = (
       element.text,
       getFontString(element),
       element.lineHeight,
+      element.letterSpacing,
     );
     const offsets = getTextElementPositionOffsets(element, {
       width: nextWidth - prevMetrics.width,
@@ -433,6 +448,7 @@ export const refreshTextDimensions = (
       container
         ? getBoundTextMaxWidth(container, textElement)
         : textElement.width,
+      textElement.letterSpacing,
     );
   }
   const dimensions = getAdjustedDimensions(textElement, elementsMap, text);

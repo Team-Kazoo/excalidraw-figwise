@@ -5,6 +5,8 @@ import {
   WINDOWS_EMOJI_FALLBACK_FONT,
   getFontFamilyFallbacks,
   FONT_SIZES,
+  DEFAULT_FONT_STYLE,
+  DEFAULT_FONT_WEIGHT,
 } from "@excalidraw/common";
 import { getContainerElement } from "@excalidraw/element";
 import { charWidth } from "@excalidraw/element";
@@ -31,6 +33,11 @@ import type { ValueOf } from "@excalidraw/common/utility-types";
 
 import type { Scene } from "@excalidraw/element";
 
+type FontVariant = Pick<
+  ExcalidrawTextElement,
+  "fontFamily" | "fontStyle" | "fontWeight"
+>;
+
 import { CascadiaFontFaces } from "./Cascadia";
 import { ComicShannsFontFaces } from "./ComicShanns";
 import { EmojiFontFaces } from "./Emoji";
@@ -40,6 +47,8 @@ import { HelveticaFontFaces } from "./Helvetica";
 import { LiberationFontFaces } from "./Liberation";
 import { LilitaFontFaces } from "./Lilita";
 import { NunitoFontFaces } from "./Nunito";
+import { OverpassFontFaces } from "./Overpass";
+import { RobotoCondensedFontFaces } from "./RobotoCondensed";
 import { VirgilFontFaces } from "./Virgil";
 import { XiaolaiFontFaces } from "./Xiaolai";
 
@@ -153,8 +162,11 @@ export class Fonts {
     const charsPerFamily = Fonts.getCharsPerFamily(
       this.scene.getNonDeletedElements(),
     );
+    const fontVariants = Fonts.getUniqueFontVariants(
+      this.scene.getNonDeletedElements(),
+    );
 
-    return Fonts.loadFontFaces(sceneFamilies, charsPerFamily);
+    return Fonts.loadFontFaces(sceneFamilies, charsPerFamily, fontVariants);
   };
 
   /**
@@ -165,8 +177,9 @@ export class Fonts {
   ): Promise<FontFace[]> => {
     const fontFamilies = Fonts.getUniqueFamilies(elements);
     const charsPerFamily = Fonts.getCharsPerFamily(elements);
+    const fontVariants = Fonts.getUniqueFontVariants(elements);
 
-    return Fonts.loadFontFaces(fontFamilies, charsPerFamily);
+    return Fonts.loadFontFaces(fontFamilies, charsPerFamily, fontVariants);
   };
 
   /**
@@ -212,6 +225,7 @@ export class Fonts {
   private static async loadFontFaces(
     fontFamilies: Array<ExcalidrawTextElement["fontFamily"]>,
     charsPerFamily: Record<number, Set<string>>,
+    fontVariants?: FontVariant[],
   ) {
     // add all registered font faces into the `document.fonts` (if not added already)
     for (const { fontFaces, metadata } of Fonts.registered.values()) {
@@ -228,25 +242,36 @@ export class Fonts {
     }
 
     // loading 10 font faces at a time, in a controlled manner
-    const iterator = Fonts.fontFacesLoader(fontFamilies, charsPerFamily);
+    const iterator = Fonts.fontFacesLoader(
+      fontVariants?.length
+        ? fontVariants
+        : fontFamilies.map((fontFamily) => ({
+            fontFamily,
+            fontStyle: DEFAULT_FONT_STYLE,
+            fontWeight: DEFAULT_FONT_WEIGHT,
+          })),
+      charsPerFamily,
+    );
     const concurrency = 10;
     const fontFaces = await new PromisePool(iterator, concurrency).all();
     return fontFaces.flat().filter(Boolean);
   }
 
   private static *fontFacesLoader(
-    fontFamilies: Array<ExcalidrawTextElement["fontFamily"]>,
+    fontVariants: FontVariant[],
     charsPerFamily: Record<number, Set<string>>,
   ): Generator<Promise<void | readonly [number, FontFace[]]>> {
-    for (const [index, fontFamily] of fontFamilies.entries()) {
+    for (const [index, fontVariant] of fontVariants.entries()) {
       const font = getFontString({
-        fontFamily,
+        fontFamily: fontVariant.fontFamily,
         fontSize: FONT_SIZES.sm,
+        fontStyle: fontVariant.fontStyle,
+        fontWeight: fontVariant.fontWeight,
       });
 
       // WARN: without "text" param it does not have to mean that all font faces are loaded as it could be just one irrelevant font face!
       // instead, we are always checking chars used in the family, so that no required font faces remain unloaded
-      const text = Fonts.getCharacters(charsPerFamily, fontFamily);
+      const text = Fonts.getCharacters(charsPerFamily, fontVariant.fontFamily);
 
       if (!window.document.fonts.check(font, text)) {
         yield promiseTry(async () => {
@@ -260,7 +285,7 @@ export class Fonts {
             // don't let it all fail if just one font fails to load
             console.error(
               `Failed to load font "${font}" from urls "${Fonts.registered
-                .get(fontFamily)
+                .get(fontVariant.fontFamily)
                 ?.fontFaces.map((x) => x.urls)}"`,
               e,
             );
@@ -391,6 +416,8 @@ export class Fonts {
     init("Liberation Sans", ...LiberationFontFaces);
     init("Lilita One", ...LilitaFontFaces);
     init("Nunito", ...NunitoFontFaces);
+    init("Overpass", ...OverpassFontFaces);
+    init("Roboto Condensed", ...RobotoCondensedFontFaces);
     init("Virgil", ...VirgilFontFaces);
 
     // fallback font faces
@@ -416,6 +443,26 @@ export class Fonts {
         return families;
       }, new Set<number>()),
     );
+  }
+
+  private static getUniqueFontVariants(
+    elements: ReadonlyArray<ExcalidrawElement>,
+  ): FontVariant[] {
+    const variants = new Map<string, FontVariant>();
+    for (const element of elements) {
+      if (!isTextElement(element)) {
+        continue;
+      }
+      const key = `${element.fontFamily}-${element.fontStyle}-${element.fontWeight}`;
+      if (!variants.has(key)) {
+        variants.set(key, {
+          fontFamily: element.fontFamily,
+          fontStyle: element.fontStyle,
+          fontWeight: element.fontWeight,
+        });
+      }
+    }
+    return Array.from(variants.values());
   }
 
   /**

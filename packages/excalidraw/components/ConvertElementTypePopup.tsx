@@ -374,12 +374,14 @@ export const adjustBoundTextSize = (
     boundText.text,
     getFontString(boundText),
     maxWidth,
+    boundText.letterSpacing,
   );
 
   let metrics = measureText(
     wrappedText,
     getFontString(boundText),
     boundText.lineHeight,
+    boundText.letterSpacing,
   );
 
   let nextFontSize = boundText.fontSize;
@@ -396,6 +398,7 @@ export const adjustBoundTextSize = (
       boundText.text,
       getFontString(_updatedTextElement),
       boundText.lineHeight,
+      boundText.letterSpacing,
     );
   }
 

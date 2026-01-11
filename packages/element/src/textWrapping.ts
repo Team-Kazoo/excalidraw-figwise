@@ -1,8 +1,8 @@
-import { isDevEnv, isTestEnv } from "@excalidraw/common";
+import { DEFAULT_FONT_SIZE, isDevEnv, isTestEnv } from "@excalidraw/common";
 
 import { charWidth, getLineWidth } from "./textMeasurements";
 
-import type { FontString } from "./types";
+import type { ExcalidrawTextElement, FontString } from "./types";
 
 let cachedCjkRegex: RegExp | undefined;
 let cachedLineBreakRegex: RegExp | undefined;
@@ -37,6 +37,21 @@ const getEmojiRegex = () => {
   }
 
   return cachedEmojiRegex;
+};
+
+const getFontSizeFromFontString = (font: FontString) => {
+  const match = font.match(/(\d+(?:\.\d+)?)px/);
+  return match ? parseFloat(match[1]) : DEFAULT_FONT_SIZE;
+};
+
+const getLetterSpacingPx = (
+  font: FontString,
+  letterSpacing: ExcalidrawTextElement["letterSpacing"],
+) => {
+  if (!letterSpacing) {
+    return 0;
+  }
+  return getFontSizeFromFontString(font) * letterSpacing;
 };
 
 /**
@@ -375,6 +390,7 @@ export const wrapText = (
   text: string,
   font: FontString,
   maxWidth: number,
+  letterSpacing: ExcalidrawTextElement["letterSpacing"] = 0,
 ): string => {
   // if maxWidth is not finite or NaN which can happen in case of bugs in
   // computation, we need to make sure we don't continue as we'll end up
@@ -387,14 +403,14 @@ export const wrapText = (
   const originalLines = text.split("\n");
 
   for (const originalLine of originalLines) {
-    const currentLineWidth = getLineWidth(originalLine, font);
+    const currentLineWidth = getLineWidth(originalLine, font, letterSpacing);
 
     if (currentLineWidth <= maxWidth) {
       lines.push(originalLine);
       continue;
     }
 
-    const wrappedLine = wrapLine(originalLine, font, maxWidth);
+    const wrappedLine = wrapLine(originalLine, font, maxWidth, letterSpacing);
     lines.push(...wrappedLine);
   }
 
@@ -408,7 +424,9 @@ const wrapLine = (
   line: string,
   font: FontString,
   maxWidth: number,
+  letterSpacing: ExcalidrawTextElement["letterSpacing"] = 0,
 ): string[] => {
+  const letterSpacingPx = getLetterSpacingPx(font, letterSpacing);
   const lines: Array<string> = [];
   const tokens = parseTokens(line);
   const tokenIterator = tokens[Symbol.iterator]();
@@ -424,8 +442,10 @@ const wrapLine = (
 
     // cache single codepoint whitespace, CJK or emoji width calc. as kerning should not apply here
     const testLineWidth = isSingleCharacter(token)
-      ? currentLineWidth + charWidth.calculate(token, font)
-      : getLineWidth(testLine, font);
+      ? currentLineWidth +
+        charWidth.calculate(token, font) +
+        (currentLine ? letterSpacingPx : 0)
+      : getLineWidth(testLine, font, letterSpacing);
 
     // build up the current line, skipping length check for possibly trailing whitespaces
     if (/\s/.test(token) || testLineWidth <= maxWidth) {
@@ -437,7 +457,7 @@ const wrapLine = (
 
     // current line is empty => just the token (word) is longer than `maxWidth` and needs to be wrapped
     if (!currentLine) {
-      const wrappedWord = wrapWord(token, font, maxWidth);
+      const wrappedWord = wrapWord(token, font, maxWidth, letterSpacing);
       const trailingLine = wrappedWord[wrappedWord.length - 1] ?? "";
       const precedingLines = wrappedWord.slice(0, -1);
 
@@ -445,7 +465,7 @@ const wrapLine = (
 
       // trailing line of the wrapped word might still be joined with next token/s
       currentLine = trailingLine;
-      currentLineWidth = getLineWidth(trailingLine, font);
+      currentLineWidth = getLineWidth(trailingLine, font, letterSpacing);
       iterator = tokenIterator.next();
     } else {
       // push & reset, but don't iterate on the next token, as we didn't use it yet!
@@ -459,7 +479,7 @@ const wrapLine = (
 
   // iterator done, push the trailing line if exists
   if (currentLine) {
-    const trailingLine = trimLine(currentLine, font, maxWidth);
+    const trailingLine = trimLine(currentLine, font, maxWidth, letterSpacing);
     lines.push(trailingLine);
   }
 
@@ -473,6 +493,7 @@ const wrapWord = (
   word: string,
   font: FontString,
   maxWidth: number,
+  letterSpacing: ExcalidrawTextElement["letterSpacing"] = 0,
 ): Array<string> => {
   // multi-codepoint emojis are already broken apart and shouldn't be broken further
   if (getEmojiRegex().test(word)) {
@@ -483,13 +504,17 @@ const wrapWord = (
 
   const lines: Array<string> = [];
   const chars = Array.from(word);
+  const letterSpacingPx = getLetterSpacingPx(font, letterSpacing);
 
   let currentLine = "";
   let currentLineWidth = 0;
 
   for (const char of chars) {
     const _charWidth = charWidth.calculate(char, font);
-    const testLineWidth = currentLineWidth + _charWidth;
+    const testLineWidth =
+      currentLineWidth +
+      _charWidth +
+      (currentLine ? letterSpacingPx : 0);
 
     if (testLineWidth <= maxWidth) {
       currentLine = currentLine + char;
@@ -515,8 +540,15 @@ const wrapWord = (
 /**
  * Similarly to browsers, does not trim all trailing whitespaces, but only those exceeding the `maxWidth`.
  */
-const trimLine = (line: string, font: FontString, maxWidth: number) => {
-  const shouldTrimWhitespaces = getLineWidth(line, font) > maxWidth;
+const trimLine = (
+  line: string,
+  font: FontString,
+  maxWidth: number,
+  letterSpacing: ExcalidrawTextElement["letterSpacing"] = 0,
+) => {
+  const letterSpacingPx = getLetterSpacingPx(font, letterSpacing);
+  const shouldTrimWhitespaces =
+    getLineWidth(line, font, letterSpacing) > maxWidth;
 
   if (!shouldTrimWhitespaces) {
     return line;
@@ -529,11 +561,14 @@ const trimLine = (line: string, font: FontString, maxWidth: number) => {
     "",
   ];
 
-  let trimmedLineWidth = getLineWidth(trimmedLine, font);
+  let trimmedLineWidth = getLineWidth(trimmedLine, font, letterSpacing);
 
   for (const whitespace of Array.from(whitespaces)) {
     const _charWidth = charWidth.calculate(whitespace, font);
-    const testLineWidth = trimmedLineWidth + _charWidth;
+    const testLineWidth =
+      trimmedLineWidth +
+      _charWidth +
+      (trimmedLine ? letterSpacingPx : 0);
 
     if (testLineWidth > maxWidth) {
       break;

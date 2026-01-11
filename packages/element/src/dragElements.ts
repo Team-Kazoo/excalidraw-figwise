@@ -311,8 +311,11 @@ export const dragNewElement = ({
       getFontString({
         fontSize: newElement.fontSize,
         fontFamily: newElement.fontFamily,
+        fontStyle: newElement.fontStyle,
+        fontWeight: newElement.fontWeight,
       }),
       newElement.lineHeight,
+      newElement.letterSpacing,
     );
     width = Math.max(width, minWidth);
 

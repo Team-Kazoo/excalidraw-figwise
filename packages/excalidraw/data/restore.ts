@@ -3,6 +3,9 @@ import { isFiniteNumber, pointFrom } from "@excalidraw/math";
 import {
   type CombineBrandsIfNeeded,
   DEFAULT_FONT_FAMILY,
+  DEFAULT_FONT_STYLE,
+  DEFAULT_FONT_WEIGHT,
+  DEFAULT_LETTER_SPACING,
   DEFAULT_TEXT_ALIGN,
   DEFAULT_VERTICAL_ALIGN,
   FONT_FAMILY,
@@ -339,14 +342,35 @@ export const restoreElement = (
 
       let fontSize = element.fontSize;
       let fontFamily = element.fontFamily;
+      let fontStyle = element.fontStyle || DEFAULT_FONT_STYLE;
+      let fontWeight = element.fontWeight || DEFAULT_FONT_WEIGHT;
       if ("font" in element) {
-        const [fontPx, _fontFamily]: [string, string] = (
-          element as any
-        ).font.split(" ");
-        fontSize = parseFloat(fontPx);
-        fontFamily = getFontFamilyByName(_fontFamily);
+        const legacyFont = (element as any).font as string;
+        const sizeMatch = legacyFont.match(/(\d+(?:\.\d+)?)px/);
+        if (sizeMatch) {
+          fontSize = parseFloat(sizeMatch[1]);
+        }
+
+        fontStyle = legacyFont.includes("italic")
+          ? "italic"
+          : DEFAULT_FONT_STYLE;
+
+        const weightMatch = legacyFont.match(/\b([1-9]00)\b/);
+        if (weightMatch) {
+          fontWeight = parseInt(weightMatch[1], 10);
+        }
+
+        const familyMatch = legacyFont.split(/ \d+(?:\.\d+)?px /).pop();
+        const familyName = familyMatch
+          ? familyMatch.split(",")[0].replace(/["']/g, "").trim()
+          : "";
+        if (familyName) {
+          fontFamily = getFontFamilyByName(familyName);
+        }
       }
       const text = (typeof element.text === "string" && element.text) || "";
+      const letterSpacing =
+        element.letterSpacing ?? DEFAULT_LETTER_SPACING;
 
       // line-height might not be specified either when creating elements
       // programmatically, or when importing old diagrams.
@@ -360,10 +384,13 @@ export const restoreElement = (
             detectLineHeight(element)
           : // no element height likely means programmatic use, so default
             // to a fixed line height
-            getLineHeight(element.fontFamily));
+            getLineHeight(fontFamily));
       element = restoreElementWithProperties(element, {
         fontSize,
         fontFamily,
+        fontStyle,
+        fontWeight,
+        letterSpacing,
         text,
         textAlign: element.textAlign || DEFAULT_TEXT_ALIGN,
         verticalAlign: element.verticalAlign || DEFAULT_VERTICAL_ALIGN,
